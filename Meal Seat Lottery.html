@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Church Retreat Meal Seat Lottery (教会退修餐座位抽签)</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        input, button, select {
+            padding: 10px;
+            margin: 10px;
+            font-size: 16px;
+        }
+        #result {
+            font-size: 24px;
+            margin: 20px;
+            color: green;
+        }
+        #status {
+            font-size: 18px;
+            margin: 10px;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Church Retreat Meal Seat Lottery (教会退修餐座位抽签)</h1>
+        
+        <div id="config-section">
+            <label for="meal-type">Meal Type (餐别):</label>
+            <select id="meal-type">
+                <option value="Lunch">Lunch (午餐)</option>
+                <option value="Dinner" selected>Dinner (晚餐)</option>
+            </select><br>
+            
+            <label for="num-tables">Number of Tables (桌子数量):</label>
+            <input type="number" id="num-tables" min="1" value="10"><br>
+            
+            <label for="seats-per-table">Seats per Table (每桌座位数):</label>
+            <input type="number" id="seats-per-table" min="1" value="8"><br>
+            
+            <button id="initialize-btn">Initialize Seating (初始化座位安排)</button>
+        </div>
+        
+        <div id="drawing-section" class="hidden">
+            <p id="meal-display">Meal: <span id="current-meal"></span></p>
+            <p id="status">Total seats (总座位数): <span id="total-seats"></span> | Remaining (剩余): <span id="remaining-seats"></span></p>
+            <button id="draw-btn">Draw Your Seat! (抽取你的座位！)</button>
+            <p id="result"></p>
+            <button id="undo-btn" class="hidden">Undo Last Draw (取消上次抽签)</button>
+            <button id="reset-btn">Reset Configuration (重置配置)</button>
+        </div>
+    </div>
+
+    <script>
+     let availableSeats = [];
+     let totalSeats = 0;
+     let lastAssigned = null;
+     let currentMeal = '';
+
+     const configSection = document.getElementById('config-section');
+     const drawingSection = document.getElementById('drawing-section');
+     const initializeBtn = document.getElementById('initialize-btn');
+     const drawBtn = document.getElementById('draw-btn');
+     const undoBtn = document.getElementById('undo-btn');
+     const resetBtn = document.getElementById('reset-btn');
+     const totalSeatsSpan = document.getElementById('total-seats');
+     const remainingSeatsSpan = document.getElementById('remaining-seats');
+     const resultP = document.getElementById('result');
+     const currentMealSpan = document.getElementById('current-meal');
+
+     initializeBtn.addEventListener('click', initializeSeating);
+     drawBtn.addEventListener('click', drawSeat);
+     undoBtn.addEventListener('click', undoLastDraw);
+     resetBtn.addEventListener('click', resetApp);
+
+     function initializeSeating() {
+       currentMeal = document.getElementById('meal-type').value;
+       const numTables = parseInt(document.getElementById('num-tables').value);
+       const seatsPerTable = parseInt(document.getElementById('seats-per-table').value);
+
+       if (isNaN(numTables) || isNaN(seatsPerTable) || numTables < 1 || seatsPerTable < 1) {
+         alert('Please enter valid numbers for tables and seats. (请为桌子和座位输入有效数字。)');
+         return;
+       }
+
+       availableSeats = [];
+       for (let table = 1; table <= numTables; table++) {
+         for (let seat = 1; seat <= seatsPerTable; seat++) {
+           availableSeats.push({ table, seat });
+         }
+       }
+
+       // Shuffle the seats for random assignment
+       shuffleArray(availableSeats);
+
+       totalSeats = availableSeats.length;
+       updateStatus();
+
+       configSection.classList.add('hidden');
+       drawingSection.classList.remove('hidden');
+       currentMealSpan.textContent = currentMeal + ' (' + (currentMeal === 'Lunch' ? '午餐' : '晚餐') + ')';
+     }
+
+     function drawSeat() {
+       if (availableSeats.length === 0) {
+         resultP.textContent = 'All seats have been assigned! (所有座位已分配完毕！)';
+         resultP.style.color = 'red';
+         undoBtn.classList.add('hidden');
+         return;
+       }
+
+       lastAssigned = availableSeats.pop();
+       resultP.textContent = `Your seat: Table ${lastAssigned.table}, Seat ${lastAssigned.seat} (你的座位：${lastAssigned.table} 桌，${lastAssigned.seat} 座)`;
+       resultP.style.color = 'green';
+       updateStatus();
+       undoBtn.classList.remove('hidden');
+     }
+
+     function undoLastDraw() {
+       if (lastAssigned) {
+         availableSeats.push(lastAssigned);
+         // Re-shuffle to maintain randomness
+         shuffleArray(availableSeats);
+         lastAssigned = null;
+         resultP.textContent = '';
+         updateStatus();
+         undoBtn.classList.add('hidden');
+       }
+     }
+
+     function updateStatus() {
+       totalSeatsSpan.textContent = totalSeats;
+       remainingSeatsSpan.textContent = availableSeats.length;
+     }
+
+     function resetApp() {
+       availableSeats = [];
+       totalSeats = 0;
+       lastAssigned = null;
+       currentMeal = '';
+       resultP.textContent = '';
+       undoBtn.classList.add('hidden');
+       configSection.classList.remove('hidden');
+       drawingSection.classList.add('hidden');
+     }
+
+     // Fisher-Yates shuffle
+     function shuffleArray(array) {
+       for (let i = array.length - 1; i > 0; i--) {
+         const j = Math.floor(Math.random() * (i + 1));
+         [array[i], array[j]] = [array[j], array[i]];
+       }
+     }
+    </script>
+</body>
+</html>
